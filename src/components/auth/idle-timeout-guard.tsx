@@ -25,9 +25,15 @@ export function IdleTimeoutGuard({
 
   const lastActivityRef = React.useRef<number>(0);
   const signingOutRef = React.useRef(false);
+  const warningOpenRef = React.useRef(false);
+
+  React.useEffect(() => {
+    warningOpenRef.current = warningOpen;
+  }, [warningOpen]);
 
   const resetActivity = React.useCallback(() => {
     lastActivityRef.current = Date.now();
+    warningOpenRef.current = false;
     setWarningOpen(false);
     setSecondsLeft(Math.ceil(warnMs / 1000));
   }, [warnMs]);
@@ -35,10 +41,11 @@ export function IdleTimeoutGuard({
   React.useEffect(() => {
     if (!user) return;
     lastActivityRef.current = Date.now();
+    signingOutRef.current = false;
 
     let throttleAt = 0;
     const onActivity = () => {
-      if (warningOpen) return;
+      if (warningOpenRef.current) return;
       const now = Date.now();
       if (now - throttleAt < 5000) return;
       throttleAt = now;
@@ -72,7 +79,7 @@ export function IdleTimeoutGuard({
       events.forEach((evt) => window.removeEventListener(evt, onActivity));
       window.clearInterval(interval);
     };
-  }, [user, totalMs, warnAtMs, warningOpen, signOut]);
+  }, [user, totalMs, warnAtMs, signOut]);
 
   return (
     <>

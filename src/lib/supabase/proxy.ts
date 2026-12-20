@@ -13,7 +13,7 @@ const AUTH_FLOW_PATHS = new Set(["/no-access", "/mfa-enroll", "/mfa-verify"]);
 
 function isPublicPath(pathname: string): boolean {
   if (AUTH_PUBLIC_PATHS.has(pathname)) return true;
-  if (pathname.startsWith("/api/public")) return true;
+  if (pathname.startsWith("/api/")) return true;
   return false;
 }
 
