@@ -629,7 +629,18 @@ export interface Database {
           read_at: string | null;
           created_at: string;
         };
-        Insert: never;
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: NotificationKind;
+          title: string;
+          body?: string | null;
+          entity_table?: string | null;
+          entity_id?: string | null;
+          is_read?: boolean;
+          read_at?: string | null;
+          created_at?: string;
+        };
         Update: {
           is_read?: boolean;
           read_at?: string | null;

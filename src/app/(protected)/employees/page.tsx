@@ -1,5 +1,10 @@
-import { PlaceholderPage } from "@/components/shell/placeholder-page";
+import { ModuleAccessGuard } from "@/components/auth/permission-gate";
+import { EmployeesView } from "@/components/employees/employees-view";
 
 export default function EmployeesPage() {
-  return <PlaceholderPage route="/employees" />;
+  return (
+    <ModuleAccessGuard module="employees" pageTitle="Employees">
+      <EmployeesView />
+    </ModuleAccessGuard>
+  );
 }

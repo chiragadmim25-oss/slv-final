@@ -1,5 +1,10 @@
-import { PlaceholderPage } from "@/components/shell/placeholder-page";
+import { ModuleAccessGuard } from "@/components/auth/permission-gate";
+import { SettingsView } from "@/components/settings/settings-view";
 
 export default function SettingsPage() {
-  return <PlaceholderPage route="/settings" />;
+  return (
+    <ModuleAccessGuard module="settings" pageTitle="Settings">
+      <SettingsView />
+    </ModuleAccessGuard>
+  );
 }

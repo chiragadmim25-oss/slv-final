@@ -11,6 +11,16 @@ export async function POST(req: NextRequest) {
     }
 
     const admin = createAdminClient();
+    const { data: toggle } = await admin
+      .from("app_settings")
+      .select("value")
+      .eq("key", "notify.appointment_reminder")
+      .maybeSingle();
+
+    if (toggle?.value === false) {
+      return NextResponse.json({ reminders_sent: 0, disabled: true });
+    }
+
     const { data, error } = await admin.rpc("send_due_appointment_reminders");
     if (error) throw error;
 

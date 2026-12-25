@@ -2,10 +2,23 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Bell, ChevronDown, LogOut, Menu, Search, Settings } from "lucide-react";
+import { ChevronDown, KeyRound, LogIn, LogOut, Menu, Settings } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import type { AppModule } from "@/lib/database.types";
 import { DATE_RANGE_OPTIONS, parseDateRange } from "@/lib/date-range";
 import { useDateRange } from "@/components/shell/date-range-context";
 import { useCurrentUser, usePermissions } from "@/components/auth/auth-context";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import {
   Select,
   SelectContent,
@@ -13,7 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { GlobalSearch } from "@/components/shell/global-search";
+import { NotificationsMenu } from "@/components/shell/notifications-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,7 +36,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { StatusBadge } from "@/components/ui/badge";
 
 export interface TopbarProps {
   onOpenMobileMenu: () => void;
@@ -45,6 +58,50 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
   const { user, profile, role, signOut } = useCurrentUser();
   const { canView } = usePermissions();
 
+  const [reqOpen, setReqOpen] = React.useState(false);
+  const [reqModule, setReqModule] = React.useState<AppModule>("matching");
+  const [reqReason, setReqReason] = React.useState("");
+
+  const attendanceMutation = useMutation({
+    mutationFn: async (action: "check_in" | "check_out") => {
+      const res = await fetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Attendance update failed");
+      return json;
+    },
+    onSuccess: (_res, action) => {
+      toast.success(action === "check_in" ? "Checked in for today" : "Checked out for today");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Attendance failed");
+    },
+  });
+
+  const accessRequestMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/access-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ module: reqModule, reason: reqReason }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Could not submit request");
+      return json;
+    },
+    onSuccess: () => {
+      toast.success("Access request submitted");
+      setReqOpen(false);
+      setReqReason("");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Request failed");
+    },
+  });
+
   const displayName = profile?.fullName?.trim() || user?.email || "Team member";
   const displayRole = role?.name || "No role";
   const initials = getInitials(profile?.fullName, user?.email);
@@ -60,29 +117,8 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         <Menu className="h-5 w-5" aria-hidden="true" />
       </button>
 
-      {/* Global search (visibly disabled until data screens are connected) */}
-      <div
-        className="relative order-3 w-full sm:order-none sm:flex-1"
-        title="Global search will be enabled once data screens are connected in a later phase."
-      >
-        <Search
-          className="text-slv-text-muted pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2"
-          aria-hidden="true"
-        />
-        <input
-          type="search"
-          disabled
-          aria-label="Search properties, leads, users (coming in a later phase)"
-          placeholder="Search properties, leads, users..."
-          className="border-slv-glass-border-inner text-slv-text placeholder:text-slv-text-muted/85 h-10 w-full cursor-not-allowed rounded-[12px] border bg-white/95 pr-20 pl-10 text-sm shadow-[0_2px_8px_rgba(56,65,130,0.04)]"
-        />
-        <span
-          aria-hidden="true"
-          className="text-slv-text-muted pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full border border-[#d9def4] bg-[#eef0fb] px-2 py-0.5 text-[10px] font-semibold"
-        >
-          Soon
-        </span>
-      </div>
+      {/* Global search (Ctrl/Cmd+K) */}
+      <GlobalSearch />
 
       {/* Right-hand controls */}
       <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5">
@@ -104,28 +140,8 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
           </Select>
         </div>
 
-        {/* Notifications popover */}
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="border-slv-glass-border-inner text-slv-text focus-visible:outline-slv-indigo flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border bg-white/95 shadow-[0_2px_8px_rgba(56,65,130,0.05)] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-80">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-slv-text text-sm font-bold">Notifications</h3>
-              <StatusBadge status="Live" tone="indigo" />
-            </div>
-            <p className="text-slv-text-muted mt-3 text-sm leading-relaxed">
-              No unread notifications right now. Alerts for new leads and assigned visits will
-              appear here.
-            </p>
-          </PopoverContent>
-        </Popover>
+        {/* Live notifications bell */}
+        <NotificationsMenu />
 
         {/* User menu */}
         <DropdownMenu>
@@ -164,6 +180,34 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={(e) => {
+                e.preventDefault();
+                attendanceMutation.mutate("check_in");
+              }}
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span>Check in</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={(e) => {
+                e.preventDefault();
+                attendanceMutation.mutate("check_out");
+              }}
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Check out</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={(e) => {
+                e.preventDefault();
+                setReqOpen(true);
+              }}
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              <span>Request module access</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             {canView("settings") ? (
               <DropdownMenuItem asChild>
                 <Link href={buildHref("/settings")}>
@@ -185,6 +229,59 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <Dialog open={reqOpen} onOpenChange={setReqOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Request module access</DialogTitle>
+            <DialogDescription>
+              Submit an access request for an administrator to review.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              accessRequestMutation.mutate();
+            }}
+            className="space-y-3.5"
+          >
+            <div>
+              <label className="text-slv-text mb-1 block text-xs font-semibold">Module</label>
+              <Select value={reqModule} onValueChange={(v) => setReqModule(v as AppModule)}>
+                <SelectTrigger aria-label="Requested module">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="matching">Matching AI</SelectItem>
+                  <SelectItem value="verification">Verification</SelectItem>
+                  <SelectItem value="reports">Reports</SelectItem>
+                  <SelectItem value="employees">Employees</SelectItem>
+                  <SelectItem value="activity_log">Activity log</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label htmlFor="req-reason" className="text-slv-text mb-1 block text-xs font-semibold">
+                Reason
+              </label>
+              <Input
+                id="req-reason"
+                placeholder="Explain why you need access to this module..."
+                value={reqReason}
+                onChange={(e) => setReqReason(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={() => setReqOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={accessRequestMutation.isPending}>
+                {accessRequestMutation.isPending ? "Submitting..." : "Submit request"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }

@@ -1,5 +1,10 @@
-import { PlaceholderPage } from "@/components/shell/placeholder-page";
+import { ModuleAccessGuard } from "@/components/auth/permission-gate";
+import { ReportsView } from "@/components/reports/reports-view";
 
 export default function ReportsPage() {
-  return <PlaceholderPage route="/reports" />;
+  return (
+    <ModuleAccessGuard module="reports" pageTitle="Reports">
+      <ReportsView />
+    </ModuleAccessGuard>
+  );
 }

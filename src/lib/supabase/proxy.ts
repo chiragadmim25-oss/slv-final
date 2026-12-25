@@ -3,6 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 
 const AUTH_PUBLIC_PATHS = new Set([
+  "/",
+  "/listings",
+  "/list-property",
+  "/contact",
   "/login",
   "/forgot-password",
   "/accept-invite",
@@ -13,6 +17,7 @@ const AUTH_FLOW_PATHS = new Set(["/no-access", "/mfa-enroll", "/mfa-verify"]);
 
 function isPublicPath(pathname: string): boolean {
   if (AUTH_PUBLIC_PATHS.has(pathname)) return true;
+  if (pathname.startsWith("/listings/")) return true;
   if (pathname.startsWith("/api/")) return true;
   return false;
 }

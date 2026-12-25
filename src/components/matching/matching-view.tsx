@@ -382,7 +382,9 @@ export function MatchingView({ initialLeadId }: { initialLeadId?: string }) {
               title={
                 !canEditMatching
                   ? "Disabled: your role does not have permission to run matching."
-                  : undefined
+                  : !lead
+                    ? "Select an open lead to run rule-based matching."
+                    : undefined
               }
               onClick={() => {
                 if (lead) refreshMutation.mutate(lead.id);
@@ -482,6 +484,11 @@ export function MatchingView({ initialLeadId }: { initialLeadId?: string }) {
                 action={
                   <Button
                     disabled={!canEditMatching || refreshMutation.isPending}
+                    title={
+                      !canEditMatching
+                        ? "Disabled: your role does not have permission to run matching."
+                        : undefined
+                    }
                     onClick={() => refreshMutation.mutate(lead.id)}
                   >
                     <Sparkles className="h-4 w-4" aria-hidden="true" />

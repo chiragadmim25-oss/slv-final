@@ -1,5 +1,10 @@
-import { PlaceholderPage } from "@/components/shell/placeholder-page";
+import { ModuleAccessGuard } from "@/components/auth/permission-gate";
+import { UsersRolesView } from "@/components/users-roles/users-roles-view";
 
 export default function UsersRolesPage() {
-  return <PlaceholderPage route="/users-roles" />;
+  return (
+    <ModuleAccessGuard module="users_roles" pageTitle="Users & roles">
+      <UsersRolesView />
+    </ModuleAccessGuard>
+  );
 }

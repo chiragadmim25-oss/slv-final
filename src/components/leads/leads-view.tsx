@@ -411,6 +411,24 @@ export function LeadsView() {
       kind: "note" | "call" | "whatsapp";
       body: string;
     }) => {
+      if (kind === "whatsapp") {
+        const res = await fetch(`/api/leads/${leadId}/whatsapp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: body }),
+        });
+        const payload = (await res.json()) as {
+          delivered?: boolean;
+          fallbackUrl?: string;
+          error?: string;
+        };
+        if (!res.ok) throw new Error(payload.error ?? "Could not send WhatsApp");
+        if (!payload.delivered && payload.fallbackUrl && typeof window !== "undefined") {
+          window.open(payload.fallbackUrl, "_blank", "noopener,noreferrer");
+        }
+        return payload;
+      }
+
       const res = await fetch(`/api/leads/${leadId}/activities`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

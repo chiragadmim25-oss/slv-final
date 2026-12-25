@@ -75,7 +75,7 @@ export const getCurrentUserSnapshot = cache(async (): Promise<CurrentUserSnapsho
       loadSecuritySettings(),
     ]);
 
-  const profile: CurrentUserProfile | null = profileRow
+  let profile: CurrentUserProfile | null = profileRow
     ? {
         id: profileRow.id,
         fullName: profileRow.full_name,
@@ -86,6 +86,32 @@ export const getCurrentUserSnapshot = cache(async (): Promise<CurrentUserSnapsho
         roleId: profileRow.role_id,
       }
     : null;
+
+  // Activate an invited user on their first authenticated sign-in when a role is already assigned
+  if (
+    profile &&
+    profile.status === "invited" &&
+    profile.roleId &&
+    user.last_sign_in_at &&
+    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+    process.env.SUPABASE_SERVICE_ROLE_KEY !== "YOUR_SERVICE_ROLE_KEY"
+  ) {
+    try {
+      const admin = createAdminClient();
+      const { data: activated } = await admin
+        .from("profiles")
+        .update({ status: "active", last_active_at: new Date().toISOString() })
+        .eq("id", user.id)
+        .eq("status", "invited")
+        .select("status")
+        .maybeSingle();
+      if (activated?.status === "active") {
+        profile = { ...profile, status: "active" };
+      }
+    } catch {
+      // Non-fatal: keep invited status if service role call fails
+    }
+  }
 
   let role: CurrentUserRole | null = null;
   let permissions = buildPermissionGrid([]);
